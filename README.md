@@ -59,17 +59,12 @@ clang++ -std=c++17 -O3 -march=native -o revelio revelio.cpp
 cl /std:c++17 /O2 /EHsc revelio.cpp /Fe:revelio.exe
 ```
 
-### Optional: Makefile
-Drop this into a file named `Makefile`:
-```make
-CXX ?= g++
-CXXFLAGS ?= -std=c++17 -O3 -march=native -Wall -Wextra -DNDEBUG
-
-revelio: revelio.cpp
-	$(CXX) $(CXXFLAGS) -o $@ $<
-
-clean:
-	rm -f revelio
+### Makefile
+```bash
+make                # release build (-O3 -march=native)
+make test           # regression tests
+make debug          # build with address/UB sanitizers
+make install        # to /usr/local/bin; override with PREFIX=
 ```
 
 ---
@@ -118,7 +113,7 @@ python3 docs/make_example_figure.py   # redraws docs/example_sites.png (needs ma
 
 ## Usage
 ```text
-revelio 0.3.0 — lightweight methylation context predictor
+revelio 0.4.0 — lightweight methylation context predictor
 Usage:
   revelio -i <input.fa|fq|-> [--fasta|--fastq] [-k 5]
           [--heuristic | --model weights.tsv]
@@ -135,10 +130,25 @@ Options:
       --strand <s>        both | + | - (default: both)
       --window <bp>       Write one profile row per window instead of one row per site
       --step <bp>         Window step (default: --window; --window must be a multiple)
+      --per-record        Write one profile row per record (e.g. per contig of an assembly)
       --header            Print header line in TSV output
   -o, --out <path>        Write to file (default: stdout)
   -h, --help              Show help and exit
       --version           Show version and exit
+
+Output columns (TSV): seq_id  pos_1based  context  strand  kmer  prob
+With --window/--per-record: seq_id  start  end  n_acgt  gc  cpg_oe  CG_plus  CG_minus
+                            CHG_plus  CHG_minus  CHH_plus  CHH_minus  p_CG  p_CHG  p_CHH
+
+Subcommands:
+  revelio call ...        Alignment-free 5mC calls from MM/ML-tagged reads (see revelio call --help)
+
+Examples:
+  revelio -i genome.fa --heuristic > calls.tsv
+  zcat genome.fa.gz | revelio -i - --heuristic > calls.tsv
+  revelio -i reads.fq --fastq --model weights.tsv -k 7 --header --out calls.tsv
+  revelio -i genome.fa --heuristic --window 10000 --header > profile.tsv
+  revelio -i assembly.fa --heuristic --per-record --header > contigs.tsv
 ```
 
 **Output columns (TSV)**  
